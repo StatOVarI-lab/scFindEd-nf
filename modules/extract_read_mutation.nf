@@ -22,7 +22,8 @@ Rscript ${projectDir}/bin/extract_read_mutation.R \
   ${amp_id} \
   ${amplicon_tsv} \
   ${barcodes_readnames} \
-  ${sample_id}_${amp_id}_fragment_mutations.tsv
+  ${sample_id}_${amp_id}_fragment_mutations.tsv \
+  ${params.merge_reads ? 'merged' : 'paired'}
 
   gzip -f ${sample_id}_${amp_id}_fragment_mutations.tsv
   """

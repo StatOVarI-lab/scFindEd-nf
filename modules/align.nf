@@ -8,7 +8,8 @@ process ALIGN_BWA_MEM {
   cpus params.threads ?: 4
 
   input:
-    tuple val(sample_id), path(r1), path(r2)
+    // reads: [R1, R2] for paired alignment, or [merged] with --merge_reads
+    tuple val(sample_id), path(reads)
     tuple path(ref_fa), path(ref_idx)
 
   output:
@@ -18,7 +19,7 @@ process ALIGN_BWA_MEM {
 """
 set -euo pipefail
 
-bwa mem -t ${task.cpus} ${ref_fa} ${r1} ${r2} \
+bwa mem -t ${task.cpus} ${ref_fa} ${reads} \
   | samtools view -@ ${task.cpus} -b -F 2308 -q ${params.min_mapq} - \
   | samtools sort -@ ${task.cpus} -m 1G -o ${sample_id}.sorted.bam
 

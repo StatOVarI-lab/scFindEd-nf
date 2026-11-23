@@ -13,6 +13,7 @@ include { EXTRACT_READ_MUTATION }     from './modules/extract_read_mutation'
 include { REPORT_identity_AMPLICON }  from './modules/report_identity_amplicon'
 include { FASTQC }                    from './modules/fastqc'
 include { MULTIQC }                   from './modules/multiqc'
+include { MERGE_READS }               from './modules/merge_reads'
 
 
 workflow {
@@ -198,13 +199,44 @@ workflow {
 
 
     /*
+     * Optionally merge overlapping R1/R2 into single fragments
+     * (--merge_reads). Unmerged pairs are discarded by MERGE_READS.
+     *
+     * ALIGN_BWA_MEM takes a list of FASTQs per sample:
+     * [R1, R2] for paired alignment, or [merged].
+     */
+    if (params.merge_reads) {
+        align_input_ch = MERGE_READS(reads_ch).merged.map {
+            sample_id,
+            merged ->
+
+            tuple(
+                sample_id,
+                [merged]
+            )
+        }
+    } else {
+        align_input_ch = reads_ch.map {
+            sample_id,
+            r1,
+            r2 ->
+
+            tuple(
+                sample_id,
+                [r1, r2]
+            )
+        }
+    }
+
+
+    /*
      * Align reads
       * .first() converts the single reference bundle into a
       * reusable value channel so the same reference is supplied
       * to every FASTQ pair.
     */
     bam_ch = ALIGN_BWA_MEM(
-        reads_ch,
+        align_input_ch,
         ref_bundle_ch.first()
     )
 

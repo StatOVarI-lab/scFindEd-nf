@@ -9,7 +9,7 @@ args <- commandArgs(trailingOnly = TRUE)
 
 if (length(args) < 5) {
   stop(
-    "Usage: group_fragment_patterns.R <sample_id> <amp_id> <amplicon_tsv.gz> <barcodes_readnames.tsv.gz> <output_tsv>",
+    "Usage: group_fragment_patterns.R <sample_id> <amp_id> <amplicon_tsv.gz> <barcodes_readnames.tsv.gz> <output_tsv> [paired|merged]",
     call. = FALSE
   )
 }
@@ -19,6 +19,14 @@ amp_id_arg <- args[2]
 input_file <- args[3]
 barcode_file <- args[4]
 output_file <- args[5]
+
+# paired: R1/R2 aligned as proper pairs (default)
+# merged: fastp-merged single-end fragments (--merge_reads)
+mode <- if (length(args) >= 6) args[6] else "paired"
+
+if (!mode %in% c("paired", "merged")) {
+  stop("Mode must be 'paired' or 'merged', got: ", mode, call. = FALSE)
+}
 
 empty_out <- tibble(
   sample_id = character(),
@@ -41,6 +49,22 @@ empty_out <- tibble(
   n_fragments = integer()
 )
 
+if (mode == "merged") {
+  empty_out <- tibble(
+    sample_id = character(),
+    cell_barcode = character(),
+    amp_id = character(),
+    pos = integer(),
+    mapq = integer(),
+    cigar = character(),
+    flag = integer(),
+    nm = integer(),
+    md = character(),
+    seq = character(),
+    n_fragments = integer()
+  )
+}
+
 # Read amplicon data and filter BEFORE loading/joining barcodes
 amp <- readr::read_tsv(
   input_file,
@@ -58,8 +82,7 @@ amp <- readr::read_tsv(
   ) %>%
   filter(
     amp_id == amp_id_arg,
-    is_paired,
-    is_proper_pair,
+    mode == "merged" | (is_paired & is_proper_pair),
     !is_secondary,
     !is_supplementary
   )
@@ -69,46 +92,65 @@ if (nrow(amp) == 0) {
   quit(save = "no")
 }
 
-# Split R1/R2 before barcode join
-r1 <- amp %>%
-  filter(is_read1) %>%
-  select(
-    read_name,
-    amp_id,
-    r1_pos = pos,
-    r1_mapq = mapq,
-    r1_cigar = cigar,
-    r1_flag = flag,
-    r1_nm = nm,
-    r1_md = md,
-    r1_seq = seq
+if (mode == "merged") {
+  # Each merged read is one whole fragment: no R1/R2 pairing needed
+  paired <- amp %>%
+    select(
+      read_name,
+      amp_id,
+      pos,
+      mapq,
+      cigar,
+      flag,
+      nm,
+      md,
+      seq
+    )
+
+  rm(amp)
+  gc()
+} else {
+  # Split R1/R2 before barcode join
+  r1 <- amp %>%
+    filter(is_read1) %>%
+    select(
+      read_name,
+      amp_id,
+      r1_pos = pos,
+      r1_mapq = mapq,
+      r1_cigar = cigar,
+      r1_flag = flag,
+      r1_nm = nm,
+      r1_md = md,
+      r1_seq = seq
+    )
+
+  r2 <- amp %>%
+    filter(is_read2) %>%
+    select(
+      read_name,
+      amp_id,
+      r2_pos = pos,
+      r2_mapq = mapq,
+      r2_cigar = cigar,
+      r2_flag = flag,
+      r2_nm = nm,
+      r2_md = md,
+      r2_seq = seq
+    )
+
+  rm(amp)
+  gc()
+
+  paired <- inner_join(
+    r1,
+    r2,
+    by = c("read_name", "amp_id")
   )
 
-r2 <- amp %>%
-  filter(is_read2) %>%
-  select(
-    read_name,
-    amp_id,
-    r2_pos = pos,
-    r2_mapq = mapq,
-    r2_cigar = cigar,
-    r2_flag = flag,
-    r2_nm = nm,
-    r2_md = md,
-    r2_seq = seq
-  )
-
-rm(amp)
-gc()
-
-paired <- inner_join(
-  r1,
-  r2,
-  by = c("read_name", "amp_id")
-)
-
-rm(r1, r2)
-gc()
+  rm(r1, r2)
+  gc()
+}
 
 if (nrow(paired) == 0) {
   readr::write_tsv(empty_out, output_file)
@@ -140,25 +182,10 @@ if (nrow(paired) == 0) {
   quit(save = "no")
 }
 
+# Group on every output column except the count (paired or merged layout)
 out <- paired %>%
   group_by(
-    sample_id,
-    cell_barcode,
-    amp_id,
-    r1_pos,
-    r1_mapq,
-    r1_cigar,
-    r1_flag,
-    r1_nm,
-    r1_md,
-    r1_seq,
-    r2_pos,
-    r2_mapq,
-    r2_cigar,
-    r2_flag,
-    r2_nm,
-    r2_md,
-    r2_seq
+    across(all_of(setdiff(names(empty_out), "n_fragments")))
   ) %>%
   summarise(
     n_fragments = n(),

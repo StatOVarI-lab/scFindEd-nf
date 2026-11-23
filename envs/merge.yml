@@ -1,0 +1,7 @@
+name: merge
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  - fastp

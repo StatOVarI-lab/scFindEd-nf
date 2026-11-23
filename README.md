@@ -114,6 +114,7 @@ This is useful for checking which executor, CPU and memory settings will be appl
 | `--threads` | Number of CPU threads allocated to multithreaded processes (`default: 10`).         |
 | `--compress`| Compress TSV outputs using gzip (`true` by default).        |
 | `--min_mapq`| Minimum mapping quality retained after alignment (`default: 20`). Set to `0` to disable MAPQ filtering.         |
+| `--merge_reads`| Merge overlapping R1/R2 with fastp before alignment and align the merged reads single-end (`default: false`). Unmerged pairs are discarded, and `fragment_mutations` then has single `pos`/`mapq`/`cigar`/`flag`/`nm`/`md`/`seq` columns instead of `r1_*`/`r2_*`. |
 
 
 ## Required inputs
