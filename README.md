@@ -4,7 +4,7 @@ A Nextflow pipeline for preprocessing targeted amplicon sequencing data.
 
 The pipeline processes barcoded paired-end FASTQ files together with an amplicon design file to produce aligned reads and amplicon-level read summaries.
 
-## Overview
+## Overview Steps
 1. Build reference
 2. Create amplicon list
 3. Extract read names
@@ -188,36 +188,67 @@ Example structure:
 
 ```
 results/
-│ 
 ├── design/
 │   └── 6915_design_summary_joined.csv
-|
-├── fastqc/
-│   ├── sample_R1_fastqc.html
-│   ├── sample_R1_fastqc.zip
-│   ├── sample_R2_fastqc.html
-│   └── sample_R2_fastqc.zip
-│  
-│ 
-├── multiqc/
-│   ├── multiqc_report.html
-│   └── multiqc_data/
 │
 ├── reference_amplicon/
+│   └── reference files
 │
 ├── fragment_mutations/
-│   └── amplID_fragment_mutations.tsv.gz
-│   └── amplID_fragment_mutations.tsv.gz
-│   └── amplID_fragment_mutations.tsv.gz
-│   └── amplID_fragment_mutations.tsv.gz
-│ 
+│   ├── AMPLxxxx_fragment_mutations.tsv.gz
+│   └── additional amplicon mutation files
+│
 ├── identity_amplicon/
-│   └── sample_name_amplID_identity_reads.tsv.gz
+│   └── sample_name_AMPLxxxx_reads.tsv.gz
 │
 └── qc/
-     └── sample_flagstat.txt
-     └── sample_idxstats.txt 
+    ├── fastqc/
+    │   ├── raw/
+    │   │   ├── sample_R1_fastqc.html
+    │   │   ├── sample_R1_fastqc.zip
+    │   │   ├── sample_R2_fastqc.html
+    │   │   └── sample_R2_fastqc.zip
+    │   │
+    │   └── trimmed/
+    │       ├── sample_R1.trimmed_fastqc.html
+    │       ├── sample_R1.trimmed_fastqc.zip
+    │       ├── sample_R2.trimmed_fastqc.html
+    │       └── sample_R2.trimmed_fastqc.zip
+    │
+    ├── fastp/
+    │   ├── sample.fastp.html
+    │   └── sample.fastp.json
+    │
+    ├── multiqc/
+    │   ├── multiqc_report.html
+    │   └── multiqc_report_data/
+    │
+    └── alignment/
+        ├── sample_flagstat.txt
+        ├── sample_idxstats.txt
+        ├── sample_samtools_stats.txt
+        └── sample_bamqc/
+            ├── acgt-cycles.png
+            ├── coverage.png
+            ├── gc-content.png
+            ├── gc-depth.png
+            ├── indel-cycles.png
+            ├── indel-dist.png
+            ├── insert-size.png
+            ├── quals.png
+            ├── quals2.png
+            ├── quals3.png
+            ├── quals-hm.png
+            └── read-length.png
 ```
+### Reads filtering
+Paired-end FASTQ files are processed with fastp before alignment. The workflow performs 3′ quality trimming using a sliding window of 4 bases and a mean quality threshold of Q20:
+
+`--cut_tail --cut_tail_window_size 4 --cut_tail_mean_quality 20`
+
+Adapter trimming, quality-based read filtering, minimum-length filtering and poly-G trimming are disabled. The aim is therefore to remove low-quality sequence from the 3′ ends of reads while retaining as many read pairs as possible for downstream alignment. However, reads that are completely trimmed and reduced to an empty sequence may still be discarded by fastp and reported as too_short_reads.
+
+FastQC is run both before and after trimming, and the resulting reports are summarised with MultiQC. Trimmed FASTQ files are used internally by the workflow for barcode extraction and alignment but are not copied to the final results directory.
 
 ### Alignment filtering
 
