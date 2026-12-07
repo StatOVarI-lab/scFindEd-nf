@@ -2,7 +2,9 @@ process FASTP {
 
     tag "${sample_id}"
 
-    publishDir "${params.outdir}/qc/fastp", mode: 'copy'
+    publishDir "${params.outdir}/qc/fastp",
+    mode: 'copy',
+    pattern: "*.fastp.{html,json}"
 
     conda "$projectDir/envs/fastp.yml"
 
