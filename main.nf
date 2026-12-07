@@ -200,6 +200,7 @@ workflow {
      */
       fastqc_zip_ch = FASTQC_RAW.out.zip
          .mix(FASTQC_TRIMMED.out.zip)
+         .mix(FASTP.out.json)
          .collect()
 
      MULTIQC(

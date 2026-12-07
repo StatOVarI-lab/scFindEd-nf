@@ -2,7 +2,7 @@ process FASTQC_RAW {
 
     tag "${sample_id}"
 
-    publishDir "${params.outdir}/fastqc/raw", mode: 'copy'
+    publishDir "${params.outdir}/qc/fastqc/raw", mode: 'copy'
 
     conda "$projectDir/envs/fastqc.yml"
 

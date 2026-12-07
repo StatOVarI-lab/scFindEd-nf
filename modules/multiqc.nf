@@ -2,7 +2,7 @@ process MULTIQC {
 
     tag "MultiQC"
 
-    publishDir "${params.outdir}/multiqc", mode: 'copy'
+    publishDir "${params.outdir}/qc/multiqc", mode: 'copy'
 
     conda "$projectDir/envs/fastqc.yml"
 

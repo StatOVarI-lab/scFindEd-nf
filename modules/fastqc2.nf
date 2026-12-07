@@ -2,7 +2,7 @@ process FASTQC_TRIMMED {
 
     tag "${sample_id}"
 
-    publishDir "${params.outdir}/fastqc/trimmed", mode: 'copy'
+    publishDir "${params.outdir}/qc/fastqc/trimmed", mode: 'copy'
 
     conda "$projectDir/envs/fastqc.yml"
 
