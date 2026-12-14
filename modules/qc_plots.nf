@@ -2,7 +2,7 @@ process QC_PLOTS {
 
     tag "${sample_id}"
 
-    publishDir "${params.outdir}/qc", mode: 'copy'
+    publishDir "${params.outdir}/qc/alignment", mode: 'copy'
 
     conda "$projectDir/envs/qc.yml"
 
