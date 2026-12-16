@@ -407,3 +407,11 @@ Common fixes include:
 The pipeline is implemented in Nextflow DSL2.
 
 Intermediate files are stored in the `work/ `directory and final results are published to the directory specified by `--outdir`.
+
+### AI-assisted development
+
+Generative AI tools have been used during development of this project to assist with code drafting, debugging and refactoring. All code included in the repository has been reviewed and validated by human contributors.
+
+For future pull requests containing AI-assisted or AI-generated code, contributors should disclose the use of AI in the pull request description and confirm that the submitted code has been human-reviewed and appropriately tested. Commit-level AI attribution is not required unless contributors wish to include it.
+
+By submitting a pull request, contributors are understood to take responsibility for the code they submit, including any AI-assisted content.
